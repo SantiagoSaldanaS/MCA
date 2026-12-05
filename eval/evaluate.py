@@ -178,9 +178,9 @@ def summarize_human():
         return None
     return {
         'reviewed_cases': len(scored),
-        'avg_usefulness': round(scored['usefulness_1_5'].astype(float).mean(), 2),
-        'avg_clarity': round(scored['clarity_1_5'].astype(float).mean(), 2),
-        'share_usefulness_4_or_more': round((scored['usefulness_1_5'].astype(float) >= 4).mean(), 2),
+        'avg_usefulness': float(round(scored['usefulness_1_5'].astype(float).mean(), 2)),
+        'avg_clarity': float(round(scored['clarity_1_5'].astype(float).mean(), 2)),
+        'share_usefulness_4_or_more': float(round((scored['usefulness_1_5'].astype(float) >= 4).mean(), 2)),
     }
 
 
