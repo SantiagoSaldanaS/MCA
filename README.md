@@ -94,6 +94,11 @@ Métricas automáticas: precisión en la selección de herramienta, exactitud de
 - Cuando hay varias maderas posibles se usa roble.
 - Los drops de mobs vienen de la versión 1.20 de los datos.
 
+## Siguientes pasos
+
+- Agregar herramientas con los datos propios de un servidor: preguntas frecuentes cargadas directamente por el equipo de soporte, comandos, rangos y recetas personalizadas de plugins. Como cada herramienta es una función con su declaración en `tools.py`, se pueden sumar sin cambiar el agente.
+- Pedir en el *system prompt* que, si una herramienta regresa un error de límite, el agente solo lo explique en lugar de hacer cuentas por su lado.
+
 ## Autores
 
 Santiago Saldaña Subías (A01708446) y Diego Perea León (A01708350).
