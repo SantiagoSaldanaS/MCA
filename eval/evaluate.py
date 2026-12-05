@@ -81,7 +81,7 @@ def correct_tool(expected, tools_used):
 
 
 # Main function of the evaluation. "agent" is a CraftingAgent (or a fake one in the tests).
-def run_evaluation(agent, sleep_s=4.0, verbose=True):
+def run_evaluation(agent, sleep_s=8.0, verbose=True):
     rows = []
     cases = load_cases()
 
@@ -130,11 +130,13 @@ def run_evaluation(agent, sleep_s=4.0, verbose=True):
 # Function that computes the summary metrics from the results table.
 def summarize(df):
     llm_cases = df[df['status'] != 'blocked']
+    reached_model = df[df['status'] != 'api_error']
     summary = {
         'cases': len(df),
         'tool_selection_accuracy': round(df['tool_ok'].mean(), 3),
         'answer_accuracy': round(df['correct'].mean(), 3),
-        'schema_valid_rate': round(df['schema_ok'].mean(), 3),
+        'schema_valid_rate': round(reached_model['schema_ok'].mean(), 3) if len(reached_model) else 0,
+        'api_errors_after_retries': int((df['status'] == 'api_error').sum()),
         'cases_with_hallucinated_items': int((df['hallucinated_items'] > 0).sum()),
         'total_retries': int(df['retries'].sum()),
         'avg_latency_s': round(llm_cases['latency_s'].mean(), 2) if len(llm_cases) else 0,

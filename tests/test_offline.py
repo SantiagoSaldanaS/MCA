@@ -83,6 +83,21 @@ def test_retry_recovers():
     assert len(log) == 2
 
 
+# A 429 waits what the API suggests (here 0s, so the test is fast) and then works.
+def test_rate_limit_uses_retry_delay():
+    calls = {'n': 0}
+
+    def limited():
+        calls['n'] += 1
+        if calls['n'] == 1:
+            raise errors.ClientError(429, {'error': {'message': 'quota', 'details': [{'retryDelay': '0s'}]}})
+        return 'ok'
+
+    log = []
+    assert call_with_retry(limited, log, base_delay=0) == 'ok'
+    assert log[0]['wait_s'] < 2
+
+
 # A 400 error is not retried.
 def test_no_retry_on_bad_request():
     def bad():

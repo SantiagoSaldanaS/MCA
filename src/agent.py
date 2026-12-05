@@ -5,6 +5,7 @@
 # JSON schema. Every API call goes through call_with_retry() so temporary failures (429, 5xx, timeouts) do not break it.
 
 import os
+import re
 import json
 import time
 import random
@@ -21,7 +22,8 @@ from guardrails import check_input, check_output, BLOCK_MESSAGES
 # Model and limits (the model can be changed with the GEMINI_MODEL environment variable).
 DEFAULT_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 MAX_TOOL_ROUNDS = 6
-MAX_RETRIES = 4
+MAX_RETRIES = 5
+MIN_RATE_LIMIT_WAIT = 10.0
 RETRYABLE_CODES = {408, 429, 500, 502, 503, 504}
 
 # Instructions of the agent (in English because the tools and internal names are in English).
@@ -44,7 +46,9 @@ FORMAT_PROMPT = '''Fill the JSON schema with the final answer to the user questi
 - answer_type "recipe": materials = the ingredients of get_recipe.
 - block_info / mob_info / food_info: materials empty, the facts go in "answer".
 - If the draft answer refuses the request, use answer_type "refusal" with no materials.
-- "answer" must be in the same language as the user question.'''
+- "answer" must be in the language of the USER QUESTION (English question -> English answer, Spanish question ->
+  Spanish answer), even if the tool results or the draft are in another language.
+- Keep the internal names in parentheses when you translate an item name, e.g. "roca (cobblestone)".'''
 
 
 # Function to know if an API error is worth retrying.
@@ -77,6 +81,14 @@ def call_with_retry(function, log, max_retries=MAX_RETRIES, base_delay=1.0):
 
             # We wait 1s, 2s, 4s... plus some random jitter so several clients do not retry at the same time.
             delay = base_delay * (2 ** attempt) + random.uniform(0, 0.5)
+
+            # A 429 means the per-minute limit was reached, so a few seconds are not enough. If the API says how long
+            # to wait (e.g. "retryDelay": "23s") we wait that, otherwise at least MIN_RATE_LIMIT_WAIT seconds.
+            if isinstance(error, errors.APIError) and error.code == 429:
+                match = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", str(error))
+                suggested = float(match.group(1)) + 1 if match else MIN_RATE_LIMIT_WAIT * base_delay
+                delay = max(delay, suggested)
+
             log.append({'attempt': attempt + 1, 'error': str(error)[:200], 'wait_s': round(delay, 2)})
             time.sleep(delay)
 
