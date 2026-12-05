@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 from tools import DATA
 
 
-# Prices per 1M tokens in USD (Gemini 2.5 Flash, paid tier, text). They can be changed with environment variables
+# Prices per 1M tokens in USD (Gemini 3.5 Flash-Lite, paid tier, text). They can be changed with environment variables
 # if another model is used. Output includes the thinking tokens.
 PRICE_INPUT = float(os.getenv('PRICE_INPUT_PER_M', 0.30))
 PRICE_OUTPUT = float(os.getenv('PRICE_OUTPUT_PER_M', 2.50))

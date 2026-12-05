@@ -19,7 +19,7 @@ from guardrails import check_input, check_output, BLOCK_MESSAGES
 
 
 # Model and limits (the model can be changed with the GEMINI_MODEL environment variable).
-DEFAULT_MODEL = os.getenv('GEMINI_MODEL', 'gemini-2.5-flash')
+DEFAULT_MODEL = os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')
 MAX_TOOL_ROUNDS = 6
 MAX_RETRIES = 4
 RETRYABLE_CODES = {408, 429, 500, 502, 503, 504}
@@ -101,11 +101,12 @@ class CraftingAgent:
         self.retry_delay = retry_delay
 
         # Configuration of the tool-calling loop (automatic function calling is off, we run the tools ourselves).
+        # The temperature is left at its default, since Gemini 3 models are tuned for it and a low temperature can make
+        # them repeat tool calls.
         self.tool_config = types.GenerateContentConfig(
             system_instruction=SYSTEM_PROMPT,
             tools=[types.Tool(function_declarations=TOOL_DECLARATIONS)],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-            temperature=0.0,
         )
 
         # Configuration of the formatting call (JSON output with the pydantic schema, no tools).
@@ -113,7 +114,6 @@ class CraftingAgent:
             system_instruction=FORMAT_PROMPT,
             response_mime_type='application/json',
             response_json_schema=AgentAnswer.model_json_schema(),
-            temperature=0.0,
         )
 
     # Function that answers one question. Returns a dictionary with the structured answer and the run details.
