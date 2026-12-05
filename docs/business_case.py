@@ -25,7 +25,7 @@ ASSUMPTIONS = {
 
     # Usage and costs.
     'agent_questions_per_month': 30000,  # Total use (support + players asking directly with /craft).
-    'cost_per_question': 0.0038,  # Gemini 3.5 Flash-Lite, see nota_tecnica.md.
+    'cost_per_question': 0.00135,  # Gemini 3.5 Flash-Lite, average measured in the evaluation.
     'cloud_per_month': 10.0,  # Cloud Run, logs and Secret Manager.
     'dev_hours': 120, 'integration_hours': 60, 'dev_cost_per_hour': 15.0,
     'legal_privacy_review': 600.0,  # Privacy notice, terms and parental consent flow (one time).

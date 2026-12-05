@@ -43,11 +43,12 @@ Precios de Gemini *paid tier* (texto, por millón de tokens, consultados en dici
 | gemini-3.5-flash-lite (el que usa el sistema) | $0.30 | $2.50 |
 | gemini-3.1-flash-lite (alternativa más barata) | $0.25 | $1.50 |
 
-Tokens por pregunta típica (2 rondas de herramientas + 1 de formato), estimados a partir del tamaño de los prompts: el *system prompt* tiene ~230 tokens, las declaraciones de las herramientas ~610, el prompt y esquema de formato ~500 y un resultado de herramienta ~80-200. Esto da **~2,700 tokens de entrada** y **~1,200 de salida** (incluyendo *thinking*). El valor real promedio se reporta en `results/eval_summary.json` (`avg_input_tokens`, `avg_output_tokens`, `avg_cost_usd_per_question`), que es el valor que se debe usar en lugar de esta estimación.
+Tokens por pregunta típica (2 rondas de herramientas + 1 de formato), estimados a partir del tamaño de los prompts: el *system prompt* tiene ~230 tokens, las declaraciones de las herramientas ~610, el prompt y esquema de formato ~500 y un resultado de herramienta ~80-200. Esto da **~2,700 tokens de entrada** y **~1,200 de salida** (incluyendo *thinking*). En la evaluación (22 casos, `results/eval_summary.json`) el promedio medido fue de **2,517 tokens de entrada y 238 de salida, es decir USD 0.00135 por pregunta**, unas 3 veces menos que la estimación, ya que Gemini 3.5 Flash-Lite casi no usa tokens de razonamiento. Este es el valor que usa el caso de negocio.
 
 | Escenario | Costo por pregunta | 10,000 preguntas/mes | 100,000 preguntas/mes |
 |---|---|---|---|
-| gemini-3.5-flash-lite | ~$0.0038 | ~$38 | ~$380 |
+| gemini-3.5-flash-lite (estimado) | ~$0.0038 | ~$38 | ~$380 |
+| gemini-3.5-flash-lite (medido) | $0.00135 | $13.50 | $135 |
 | gemini-3.1-flash-lite | ~$0.0025 | ~$25 | ~$248 |
 
 Cálculo para 3.5 Flash-Lite: 2,700 × 0.30 / 10⁶ + 1,200 × 2.50 / 10⁶ = $0.00081 + $0.0030 = $0.0038. La mayor parte del costo es la salida (sobre todo el *thinking*), por lo que las formas más directas de bajarlo son usar 3.1 Flash-Lite para preguntas simples, limitar el presupuesto de *thinking* en la llamada de formato (que solo copia datos) y guardar en caché las respuestas de las preguntas más comunes (las mismas 50 recetas cubren la mayoría de las dudas). Las preguntas bloqueadas por los guardrails no cuestan nada. Cloud Run, con el tráfico de los escenarios anteriores, entra casi completo en su capa gratuita.
