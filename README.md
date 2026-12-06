@@ -54,11 +54,11 @@ Los datos del juego ya vienen en `data/`, no hace falta descargar nada más.
 
 ## Interfaz web (opcional)
 
-Además de la consola y el notebook, hay una API con FastAPI y tres prototipos de interfaz en `web/`:
+Además de la consola y el notebook, hay una API con FastAPI y dos prototipos de interfaz en `web/`:
 
 ```bash
 uvicorn api:app --app-dir src --reload
-# Abrir http://127.0.0.1:8000 (prototipos en /v1a, /v1a2 y /v3a)
+# Abrir http://127.0.0.1:8000 (prototipos en /v1a y /v3a)
 ```
 
 ## Estructura

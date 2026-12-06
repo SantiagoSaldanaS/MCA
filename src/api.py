@@ -124,11 +124,6 @@ def serve_v1a():
     return _serve_html('v1a_parchment_bench.html')
 
 
-@app.get('/v1a2')
-def serve_v1a2():
-    return _serve_html('v1a2_parchment_clean.html')
-
-
 @app.get('/v3')
 @app.get('/v3a')
 def serve_v3a():
