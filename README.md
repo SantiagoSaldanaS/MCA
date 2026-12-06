@@ -52,6 +52,15 @@ También se puede correr todo desde el notebook `minecraft_agent.ipynb` (local o
 
 Los datos del juego ya vienen en `data/`, no hace falta descargar nada más.
 
+## Interfaz web (opcional)
+
+Además de la consola y el notebook, hay una API con FastAPI y tres prototipos de interfaz en `web/`:
+
+```bash
+uvicorn api:app --app-dir src --reload
+# Abrir http://127.0.0.1:8000 (prototipos en /v1a, /v1a2 y /v3a)
+```
+
 ## Estructura
 
 ```
@@ -63,6 +72,7 @@ src/
   schemas.py            Esquema de la respuesta (AgentAnswer)
   guardrails.py         Validaciones de entrada y salida
   main.py               Interfaz de consola
+  api.py                API con FastAPI (POST /ask) que sirve los prototipos de web/
 eval/
   test_cases.json       Conjunto de prueba (22 casos)
   evaluate.py           Harness de evaluación (métricas automáticas + plantilla de revisión humana)

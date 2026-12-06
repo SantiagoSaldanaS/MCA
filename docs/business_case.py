@@ -101,10 +101,12 @@ def sensitivity(a, variables, change=0.3):
     return sorted(rows, key=lambda row: -abs(row['npv_+30%'] - row['npv_-30%']))
 
 
-# Scenarios (pessimistic and optimistic change several variables at the same time).
+# Scenarios (each one changes several variables at the same time). The conservative one assumes fewer answerable
+# questions (30%) that take helpers less time (3 min).
 SCENARIOS = {
     'pessimistic': {'deflection_rate': 0.45, 'retention_uplift_pp': 0.005, 'agent_questions_per_month': 50000,
                     'support_questions_per_month': 4000},
+    'conservative': {'share_answerable': 0.30, 'minutes_per_question': 3, 'deflection_rate': 0.65},
     'base': {},
     'optimistic': {'deflection_rate': 0.80, 'retention_uplift_pp': 0.025, 'support_questions_per_month': 8000},
 }
