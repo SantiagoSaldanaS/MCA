@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>V3A · Discord Carbón Clásico — MCA</title>
+  <script src="/web/assets_helper.js"></script>
+  <style>
+    :root {
+      --bg-chat: #313338;
+      --bg-sidebar: #2B2D31;
+      --bg-rail: #1E1F22;
+      --bg-input: #383A40;
+      --bg-embed: #2B2D31;
+      --border: #1E1F22;
+      --border-soft: #3F4147;
+      --blurple: #5865F2;
+      --blurple-soft: rgba(88, 101, 242, 0.16);
+      --sage: #3BA55D;
+      --danger: #C94A4A;
+      --text: #DBDEE1;
+      --text-strong: #F2F3F5;
+      --muted: #949BA4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg-chat);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 244px 1fr;
+      overflow: hidden;
+    }
+
+    @media (max-width: 760px) {
+      body { grid-template-columns: 1fr; }
+      aside { display: none; }
+    }
+
+    aside {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 10px;
+      gap: 6px;
+    }
+
+    .server-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+
+    .server-title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--text-strong);
+      letter-spacing: 0.2px;
+    }
+
+    .server-ver {
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--bg-rail);
+      color: var(--muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .cat-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      padding: 8px 8px 4px;
+    }
+
+    .channel-btn,
+    .nav-link {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--muted);
+      text-decoration: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .channel-btn:hover,
+    .nav-link:hover {
+      background: #35373C;
+      color: var(--text-strong);
+    }
+
+    .channel-btn.active {
+      background: #404249;
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    .channel-hash {
+      color: #80848E;
+      font-weight: 700;
+    }
+
+    .aside-footer {
+      margin-top: auto;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 10px 8px 4px;
+      border-top: 1px solid var(--border);
+      line-height: 1.45;
+    }
+
+    .aside-footer strong {
+      color: var(--text);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .chat-col {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+    }
+
+    .chat-header {
+      height: 52px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-chat);
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chat-header h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-strong);
+      white-space: nowrap;
+    }
+
+    .header-topic {
+      font-size: 12px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      background: #2B2D31;
+      border: 1px solid var(--border-soft);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-ghost:hover {
+      background: #383A40;
+      border-color: #5C5F66;
+    }
+
+    .btn-ghost.danger:hover {
+      border-color: var(--danger);
+      color: #F3B3B3;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .channel-notice {
+      background: var(--bg-embed);
+      border: 1px solid var(--border-soft);
+      border-left: 4px solid var(--blurple);
+      border-radius: 6px;
+      padding: 14px 16px;
+      max-width: 680px;
+      line-height: 1.55;
+      font-size: 14px;
+    }
+
+    .channel-notice h2 {
+      font-size: 15px;
+      color: var(--text-strong);
+      margin-bottom: 6px;
+    }
+
+    .channel-notice ul {
+      margin-left: 18px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .msg {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .avatar.user { background: #4E5058; color: var(--text-strong); }
+    .avatar.bot { background: var(--blurple); color: var(--text-strong); }
+
+    .msg-body { flex: 1; min-width: 0; }
+
+    .msg-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .author {
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--text-strong);
+    }
+
+    .bot-tag {
+      background: var(--blurple);
+      color: #FFF;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      letter-spacing: 0.3px;
+    }
+
+    .time { font-size: 11px; color: var(--muted); }
+
+    .slash-cmd {
+      font-size: 13px;
+      color: #D2D5DC;
+      background: var(--blurple-soft);
+      border-left: 3px solid var(--blurple);
+      padding: 6px 10px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+
+    .embed {
+      background: var(--bg-embed);
+      border-left: 4px solid var(--sage);
+      border-radius: 6px;
+      padding: 14px;
+      max-width: 650px;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .embed.blocked { border-left-color: var(--danger); }
+
+    .embed-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-strong);
+      text-transform: capitalize;
+    }
+
+    .embed-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      color: var(--text);
+    }
+
+    .embed-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 72px);
+      grid-template-rows: repeat(3, 72px);
+      gap: 5px;
+      background: var(--bg-rail);
+      padding: 8px;
+      border-radius: 6px;
+      width: fit-content;
+    }
+
+    .e-slot {
+      background: #2B2D31;
+      border: 1px solid var(--border-soft);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 10px;
+      padding: 4px;
+      color: #72767D;
+      word-break: break-word;
+      line-height: 1.2;
+    }
+
+    .e-slot.filled {
+      background: rgba(88, 101, 242, 0.20);
+      border-color: var(--blurple);
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    .embed-fields {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .field-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-rail);
+      border: 1px solid #35373C;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .field-chip strong { color: #B8E0C4; }
+
+    .embed-footer {
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border-soft);
+      padding-top: 8px;
+    }
+
+    .composer {
+      padding: 12px 18px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-chat);
+      flex-shrink: 0;
+    }
+
+    .quick-cmds {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .q-btn {
+      background: #2B2D31;
+      border: 1px solid var(--border-soft);
+      color: #B5BAC1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .q-btn:hover {
+      border-color: var(--blurple);
+      color: var(--text-strong);
+    }
+
+    .cmd-bar {
+      display: flex;
+      align-items: center;
+      background: var(--bg-input);
+      border-radius: 8px;
+      padding: 6px 10px;
+      gap: 8px;
+    }
+
+    .cmd-prefix {
+      background: var(--blurple-soft);
+      color: #C9CDFB;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .cmd-bar input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-strong);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .cmd-bar button {
+      background: var(--blurple);
+      color: #FFF;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .cmd-bar button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="server-header">
+      <span class="server-title">SurvivalCraft</span>
+      <span class="server-ver">1.21</span>
+    </div>
+
+    <div class="cat-label">Canales de Texto</div>
+    <button type="button" class="channel-btn active" data-channel="soporte">
+      <span class="channel-hash">#</span> soporte-crafteo
+    </button>
+    <button type="button" class="channel-btn" data-channel="reglas">
+      <span class="channel-hash">#</span> reglas
+    </button>
+    <button type="button" class="channel-btn" data-channel="anuncios">
+      <span class="channel-hash">#</span> anuncios
+    </button>
+
+    <div class="cat-label">Navegación</div>
+    <a class="nav-link" href="/">← Volver al selector</a>
+
+    <div class="aside-footer">
+      <strong>EU AI Act · Art. 50</strong>
+      [Respuesta generada por IA, datos de Minecraft Java 1.21. Puede equivocarse.]
+    </div>
+  </aside>
+
+  <section class="chat-col">
+    <header class="chat-header">
+      <div class="header-left">
+        <h1 id="channelTitle"># soporte-crafteo</h1>
+        <span class="header-topic" id="channelTopic">Usa /craft para consultar recetas y materiales de Minecraft Java 1.21</span>
+      </div>
+      <div class="header-actions">
+        <a class="btn-ghost" href="/">Inicio</a>
+        <button type="button" class="btn-ghost danger" id="clearHistoryBtn">Limpiar historial</button>
+      </div>
+    </header>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="composer" id="composer">
+      <div class="quick-cmds">
+        <button type="button" class="q-btn" data-q="¿Cómo crafteo una antorcha?">/craft antorcha</button>
+        <button type="button" class="q-btn" data-q="¿Cómo crafteo un escudo?">/craft escudo</button>
+        <button type="button" class="q-btn" data-q="¿Cuántos materiales crudos necesito para 2 tolvas?">/craft 2 tolvas (raw)</button>
+        <button type="button" class="q-btn" data-q="¿Cómo crafteo un pistón pegajoso?">/craft pistón pegajoso</button>
+      </div>
+      <form class="cmd-bar" id="cmdForm">
+        <span class="cmd-prefix">/craft</span>
+        <input id="cmdInput" type="text" placeholder="Escribe tu consulta para CraftBot..." autocomplete="off" required />
+        <button id="sendBtn" type="submit">Enviar</button>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    const STORAGE_KEY = 'mca_v3a_discord_classic_history';
+    const AI_LABEL_DEFAULT = '[Respuesta generada por IA, datos de Minecraft Java 1.21. Puede equivocarse.]';
+
+    const messagesEl = document.getElementById('messages');
+    const cmdForm = document.getElementById('cmdForm');
+    const cmdInput = document.getElementById('cmdInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const composerEl = document.getElementById('composer');
+    const channelTitleEl = document.getElementById('channelTitle');
+    const channelTopicEl = document.getElementById('channelTopic');
+
+    let activeChannel = 'soporte';
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeShapeTo3x3(shape) {
+      const grid = [
+        [null, null, null],
+        [null, null, null],
+        [null, null, null],
+      ];
+      if (!Array.isArray(shape) || shape.length === 0) return grid;
+      const rows = shape.slice(0, 3);
+      const maxCols = Math.min(3, Math.max(...rows.map(r => (Array.isArray(r) ? r.length : 0)), 0));
+      const rOff = Math.floor((3 - rows.length) / 2);
+      const cOff = Math.floor((3 - maxCols) / 2);
+      for (let r = 0; r < rows.length; r++) {
+        const row = Array.isArray(rows[r]) ? rows[r].slice(0, 3) : [];
+        for (let c = 0; c < row.length; c++) {
+          if (row[c] !== null && row[c] !== undefined && String(row[c]).trim() !== '') {
+            grid[rOff + r][cOff + c] = String(row[c]);
+          }
+        }
+      }
+      return grid;
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory(items) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function renderWelcome() {
+      const el = document.createElement('div');
+      el.className = 'msg';
+      el.innerHTML = `
+        <div class="avatar bot">MCA</div>
+        <div class="msg-body">
+          <div class="msg-head">
+            <span class="author">CraftBot</span>
+            <span class="bot-tag">APP</span>
+            <span class="time">Sistema</span>
+          </div>
+          <div class="embed">
+            <div class="embed-title">Bienvenido a #soporte-crafteo</div>
+            <div class="embed-desc">Usa <code>/craft</code> o los accesos rápidos para consultar recetas, rejillas 3×3 y materiales crudos de Minecraft Java 1.21. Tu historial se guarda localmente.</div>
+            <div class="embed-footer">${escapeHtml(AI_LABEL_DEFAULT)}</div>
+          </div>
+        </div>
+      `;
+      messagesEl.appendChild(el);
+    }
+
+    function renderUserNode(entry) {
+      const el = document.createElement('div');
+      el.className = 'msg';
+      el.innerHTML = `
+        <div class="avatar user">PL</div>
+        <div class="msg-body">
+          <div class="msg-head">
+            <span class="author">Jugador</span>
+            <span class="time">${escapeHtml(entry.time || 'Ahora')}</span>
+          </div>
+          <div class="slash-cmd"><strong>/craft</strong> ${escapeHtml(entry.question)}</div>
+        </div>
+      `;
+      messagesEl.appendChild(el);
+    }
+
+    function renderBotNode(entry) {
+      const data = entry.data || {};
+      const isError = Boolean(entry.isError);
+      const blocked = isError || data.status === 'blocked' || data.status === 'api_error';
+      const title = isError
+        ? 'Error de servicio'
+        : `${data.item ? data.item.replace(/_/g, ' ') : 'Respuesta CraftBot'}${data.quantity ? ` (×${data.quantity})` : ''}`;
+
+      const mats = Array.isArray(data.materials) ? data.materials : [];
+      const footer = data.ai_label || AI_LABEL_DEFAULT;
+      const meta = isError ? '' : ` · ${data.latency_s ?? 0}s · ${data.cached ? 'CACHE HIT' : 'LIVE'}`;
+
+      const el = document.createElement('div');
+      el.className = 'msg';
+      el.innerHTML = `
+        <div class="avatar bot">MCA</div>
+        <div class="msg-body">
+          <div class="msg-head">
+            <span class="author">CraftBot</span>
+            <span class="bot-tag">APP</span>
+            <span class="time">${escapeHtml(entry.time || 'Ahora')}</span>
+          </div>
+          <div class="embed ${blocked ? 'blocked' : ''}">
+            <div class="embed-title">${escapeHtml(title)}</div>
+            <div class="embed-desc">${escapeHtml(data.answer || '')}</div>
+            <div class="embed-footer">${escapeHtml(footer)}${escapeHtml(meta)}</div>
+          </div>
+        </div>
+      `;
+
+      const embedEl = el.querySelector('.embed');
+      const footerEl = embedEl.querySelector('.embed-footer');
+      const hasAssets = Boolean(window.MCAssets && typeof window.MCAssets.createIcon === 'function');
+
+      if (!isError && Array.isArray(data.shape) && data.shape.length > 0) {
+        const g = normalizeShapeTo3x3(data.shape);
+        const gridEl = document.createElement('div');
+        gridEl.className = 'embed-grid';
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const v = g[r][c];
+            const slot = document.createElement('div');
+            slot.className = `e-slot ${v ? 'filled' : ''}`;
+            if (v) {
+              const label = v.replace(/_/g, ' ');
+              slot.title = label;
+              if (hasAssets) {
+                slot.appendChild(window.MCAssets.createIcon(v, 36));
+              } else {
+                slot.textContent = label;
+              }
+            } else {
+              slot.textContent = '·';
+            }
+            gridEl.appendChild(slot);
+          }
+        }
+        embedEl.insertBefore(gridEl, footerEl);
+      }
+
+      if (mats.length) {
+        const fieldsEl = document.createElement('div');
+        fieldsEl.className = 'embed-fields';
+        mats.forEach(m => {
+          const chip = document.createElement('span');
+          chip.className = 'field-chip';
+          if (hasAssets) {
+            chip.appendChild(window.MCAssets.createIcon(m.item, 18));
+          }
+          const textSpan = document.createElement('span');
+          textSpan.textContent = `${m.item} `;
+          const countEl = document.createElement('strong');
+          countEl.textContent = `×${m.count}`;
+          textSpan.appendChild(countEl);
+          chip.appendChild(textSpan);
+          fieldsEl.appendChild(chip);
+        });
+        embedEl.insertBefore(fieldsEl, footerEl);
+      }
+
+      messagesEl.appendChild(el);
+    }
+
+    function renderChannel() {
+      messagesEl.innerHTML = '';
+
+      if (activeChannel === 'reglas') {
+        channelTitleEl.textContent = '# reglas';
+        channelTopicEl.textContent = 'Normas de convivencia del servidor SurvivalCraft 1.21';
+        composerEl.style.display = 'none';
+        messagesEl.innerHTML = `
+          <div class="channel-notice">
+            <h2>Reglas del Servidor</h2>
+            <ul>
+              <li>Usa <strong>#soporte-crafteo</strong> exclusivamente para consultas de recetas con <code>/craft</code>.</li>
+              <li>Respeta a todos los jugadores; cero spam o abuso de comandos.</li>
+              <li>Las respuestas de CraftBot son generadas por IA y pueden requerir verificación en juego.</li>
+            </ul>
+          </div>
+        `;
+        return;
+      }
+
+      if (activeChannel === 'anuncios') {
+        channelTitleEl.textContent = '# anuncios';
+        channelTopicEl.textContent = 'Actualizaciones de Minecraft Java 1.21 y CraftBot';
+        composerEl.style.display = 'none';
+        messagesEl.innerHTML = `
+          <div class="channel-notice">
+            <h2>Anuncio · CraftBot v1.21 activo</h2>
+            <p>El asistente de crafteo ya soporta cálculo de materiales crudos y normalización de rejillas 1×1 hasta 3×3. Vuelve a <strong>#soporte-crafteo</strong> para probarlo.</p>
+          </div>
+        `;
+        return;
+      }
+
+      channelTitleEl.textContent = '# soporte-crafteo';
+      channelTopicEl.textContent = 'Usa /craft para consultar recetas y materiales de Minecraft Java 1.21';
+      composerEl.style.display = 'block';
+      renderWelcome();
+      const history = loadHistory();
+      history.forEach(entry => {
+        if (entry.role === 'user') renderUserNode(entry);
+        else renderBotNode(entry);
+      });
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function sendCraft(question) {
+      if (activeChannel !== 'soporte') {
+        switchChannel('soporte');
+      }
+
+      const history = loadHistory();
+      const userEntry = { role: 'user', question, time: nowTime() };
+      history.push(userEntry);
+      saveHistory(history);
+      renderUserNode(userEntry);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+
+      sendBtn.disabled = true;
+      sendBtn.textContent = '...';
+
+      try {
+        const res = await fetch('/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question }),
+        });
+        const data = await res.json();
+        const isError = !res.ok;
+        const payload = isError
+          ? { answer: data?.detail?.error || data?.detail || `HTTP ${res.status}` }
+          : data;
+        const botEntry = { role: 'bot', data: payload, isError, time: nowTime() };
+        const updated = loadHistory();
+        updated.push(botEntry);
+        saveHistory(updated);
+        renderBotNode(botEntry);
+      } catch (err) {
+        const botEntry = { role: 'bot', data: { answer: `Error de red: ${err.message}` }, isError: true, time: nowTime() };
+        const updated = loadHistory();
+        updated.push(botEntry);
+        saveHistory(updated);
+        renderBotNode(botEntry);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Enviar';
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      }
+    }
+
+    function switchChannel(ch) {
+      activeChannel = ch;
+      document.querySelectorAll('.channel-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.channel === ch);
+      });
+      renderChannel();
+    }
+
+    document.querySelectorAll('.channel-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchChannel(btn.dataset.channel));
+    });
+
+    cmdForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const q = cmdInput.value.trim();
+      if (!q) return;
+      cmdInput.value = '';
+      sendCraft(q);
+    });
+
+    document.querySelectorAll('.q-btn').forEach(btn => {
+      btn.addEventListener('click', () => sendCraft(btn.dataset.q));
+    });
+
+    clearHistoryBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderChannel();
+    });
+
+    renderChannel();
+  </script>
+</body>
+</html>

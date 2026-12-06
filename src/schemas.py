@@ -23,4 +23,7 @@ class AgentAnswer(BaseModel):
         default_factory=list,
         description='For recipe: direct ingredients. For raw_materials: the raw materials. Empty otherwise.')
     steps: list[str] = Field(default_factory=list, description='Crafting steps in order, if they apply.')
+    shape: Optional[list[list[Optional[str]]]] = Field(
+        default=None,
+        description='2x2 or 3x3 crafting grid from get_recipe (null for empty slots), if applicable.')
     answer: str = Field(description='Short answer for the player, in the same language the user wrote.')
