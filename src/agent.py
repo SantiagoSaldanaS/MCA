@@ -6,6 +6,7 @@
 
 import os
 import re
+import copy
 import json
 import time
 import random
@@ -44,6 +45,7 @@ FORMAT_PROMPT = '''Fill the JSON schema with the final answer to the user questi
 - Copy items and amounts exactly from the tool results. Do not change or add numbers.
 - answer_type "raw_materials": materials = the raw_materials list of calculate_raw_materials, steps = crafting steps.
 - answer_type "recipe": materials = the ingredients of get_recipe.
+- For answer_type "recipe", copy "shape" from get_recipe when present.
 - block_info / mob_info / food_info: materials empty, the facts go in "answer".
 - If the draft answer refuses the request, use answer_type "refusal" with no materials.
 - "answer" must be in the language of the USER QUESTION (English question -> English answer, Spanish question ->
@@ -111,6 +113,7 @@ class CraftingAgent:
         self.client = client or genai.Client(http_options=types.HttpOptions(timeout=60_000))
         self.model = model
         self.retry_delay = retry_delay
+        self._cache = {}
 
         # Configuration of the tool-calling loop (automatic function calling is off, we run the tools ourselves).
         # The temperature is left at its default, since Gemini 3 models are tuned for it and a low temperature can make
@@ -129,10 +132,10 @@ class CraftingAgent:
         )
 
     # Function that answers one question. Returns a dictionary with the structured answer and the run details.
-    def ask(self, question):
+    def ask(self, question, use_cache=True):
         start = time.time()
         result = {'question': question, 'status': 'ok', 'tool_calls': [], 'retries': [],
-                  'usage': {'input_tokens': 0, 'output_tokens': 0}, 'warnings': []}
+                  'usage': {'input_tokens': 0, 'output_tokens': 0}, 'warnings': [], 'cached': False}
 
         # We apply the input guardrails before spending any token.
         clean, reason = check_input(question)
@@ -142,6 +145,16 @@ class CraftingAgent:
             result['answer'] = AgentAnswer(answer_type='refusal', answer=BLOCK_MESSAGES[reason])
             result['latency_s'] = round(time.time() - start, 3)
             return result
+
+        # Return a cached copy for identical normalized questions when caching is enabled.
+        key = clean.strip().lower()
+        if use_cache and key in self._cache:
+            cached = copy.deepcopy(self._cache[key])
+            cached['question'] = question
+            cached['cached'] = True
+            cached['usage'] = {'input_tokens': 0, 'output_tokens': 0}
+            cached['latency_s'] = round(time.time() - start, 3)
+            return cached
 
         # We run the agent and catch API errors that survived all the retries.
         try:
@@ -157,11 +170,26 @@ class CraftingAgent:
                 answer='El servicio no está disponible en este momento, intenta de nuevo en unos minutos. / '
                        'The service is not available right now, please try again in a few minutes.')
 
+        # Deterministically backfill recipe shape from the last get_recipe tool result if present.
+        if result['status'] == 'ok' and result['answer'].answer_type == 'recipe':
+            last_recipe_shape = None
+            for call in result['tool_calls']:
+                if call.get('name') == 'get_recipe' and isinstance(call.get('output'), dict):
+                    shape = call['output'].get('shape')
+                    if shape is not None:
+                        last_recipe_shape = shape
+            if last_recipe_shape is not None:
+                result['answer'].shape = copy.deepcopy(last_recipe_shape)
+
         # We check the output against the game data (only when there is a real answer).
         if result['status'] == 'ok':
             result['warnings'] = check_output(result['answer'], DATA)
 
         result['latency_s'] = round(time.time() - start, 3)
+
+        if result['status'] == 'ok':
+            self._cache[key] = copy.deepcopy(result)
+
         return result
 
     # Function with the tool-calling loop. Returns the last text of the model (the draft answer).

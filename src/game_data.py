@@ -179,9 +179,16 @@ class GameData:
             grid = [[self.item_by_id[idx]['name'] if idx is not None else None for idx in row]
                     for row in recipe['inShape']]
 
+        alternative_recipes = len(recipes) - 1
+        alternatives_note = (
+            'Any equivalent wood/material variant can be used (default shown: oak/coal).'
+            if alternative_recipes > 0 else None
+        )
+
         return {'item': name, 'craftable': True, 'requested': count, 'produced_per_craft': per_craft,
                 'crafts_needed': crafts, 'total_produced': crafts * per_craft, 'ingredients': ingredients,
-                'shape': grid, 'alternative_recipes': len(recipes) - 1}
+                'shape': grid, 'alternative_recipes': alternative_recipes,
+                'alternatives_note': alternatives_note}
 
     # Function to break down an item all the way to raw materials (items without a crafting recipe, e.g. logs,
     # cobblestone, coal, diamonds, ingots). It keeps track of leftovers, so 64 torches does not ask for 16 crafts
@@ -241,9 +248,17 @@ class GameData:
         step_list = [{'craft': item, 'times': times, 'produces': times * per_craft}
                      for item, (times, per_craft) in steps.items()]
         leftovers = {item: amount for item, amount in surplus.items() if amount > 0}
+        has_default_variant_raw = any(item in {'oak_log', 'oak_planks', 'coal'} for item in raw)
+        has_alternative_recipes = any(len(self.get_recipes(item)) > 1 for item in steps)
+        alternatives_note = (
+            'Any equivalent wood/material variant can be used (default shown: oak/coal).'
+            if has_default_variant_raw and has_alternative_recipes else None
+        )
+
         return {'item': name, 'count': count,
                 'raw_materials': [{'item': item, 'count': amount} for item, amount in sorted(raw.items())],
-                'crafting_steps': step_list, 'leftovers': leftovers}
+                'crafting_steps': step_list, 'leftovers': leftovers,
+                'alternatives_note': alternatives_note}
 
     # Function to get the information of a block (hardness, best tools, drops).
     def block_info(self, name):
