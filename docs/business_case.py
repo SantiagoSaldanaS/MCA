@@ -11,9 +11,9 @@ import json
 ASSUMPTIONS = {
     # Support side.
     'support_questions_per_month': 6000,  # Gameplay questions that reach the helpers (Discord tickets and in-game).
-    'share_answerable': 0.55,  # Share that are about recipes, materials, blocks, mobs or food.
-    'deflection_rate': 0.70,  # Share of those that the agent solves without a human.
-    'minutes_per_question': 6,  # Average time of a helper per question.
+    'share_answerable': 0.30,  # Share that are about recipes, materials, blocks, mobs or food.
+    'deflection_rate': 0.65,  # Share of those that the agent solves without a human.
+    'minutes_per_question': 3,  # Average time of a helper per question.
     'helper_cost_per_hour': 6.0,  # Paid moderators/helpers (about MXN 108/h).
 
     # Retention side (new players that quit because they do not know how to progress).
