@@ -23,6 +23,12 @@ BASE_ITEMS = {'iron_ingot', 'gold_ingot', 'copper_ingot', 'diamond', 'emerald', 
               'leather', 'wheat', 'slime_ball', 'string', 'quartz', 'honeycomb', 'glowstone_dust', 'amethyst_shard',
               'dried_kelp', 'bone_meal', 'snowball', 'clay_ball', 'magma_cream'}
 
+# Corrections for known PrismarineJS 1.20 entityLoot.json stackSizeRange inaccuracies (source: Minecraft Wiki Java 1.21).
+LOOT_OVERRIDES = {
+    ('creeper', 'gunpowder'): (0, 2),
+    ('zombie', 'rotten_flesh'): (0, 2),
+}
+
 
 # Function to load one of the JSON files of the data folder.
 def load_json(name):
@@ -256,11 +262,13 @@ class GameData:
     def mob_info(self, name):
         entity = self.entity_by_name[name]
 
-        # We simplify the loot table (item, min and max amount when it is available).
+        # We simplify the loot table (item, min and max amount, drop chance when available).
         drops = []
         for drop in self.loot_by_name.get(name, []):
             amount = drop.get('stackSizeRange', [None, None])
-            drops.append({'item': drop['item'], 'min': amount[0], 'max': amount[-1],
+            lo, hi = LOOT_OVERRIDES.get((name, drop['item']), (amount[0], amount[-1]))
+            drops.append({'item': drop['item'], 'min': lo, 'max': hi,
+                          'drop_chance': drop.get('dropChance'),
                           'player_kill_only': drop.get('playerKill', False)})
 
         return {'mob': name, 'display_name': entity['displayName'], 'type': entity.get('type'),

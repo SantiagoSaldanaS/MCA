@@ -46,6 +46,15 @@ def test_block_mob_food():
     assert run_tool('get_food_info', {'item': 'bread'})['saturation'] == 6.0
 
 
+def test_mob_loot_overrides_and_drop_chance():
+    creeper_gunpowder = run_tool('get_mob_info', {'mob': 'creeper'})['drops'][0]
+    assert (creeper_gunpowder['min'], creeper_gunpowder['max']) == (0, 2)
+    assert creeper_gunpowder['drop_chance'] == 1
+    zombie_flesh = run_tool('get_mob_info', {'mob': 'zombie'})['drops'][0]
+    assert (zombie_flesh['min'], zombie_flesh['max']) == (0, 2)
+    assert zombie_flesh['drop_chance'] == 1
+
+
 # We check that the tools return errors (not exceptions) with bad arguments.
 def test_tool_errors():
     assert 'suggestions' in run_tool('get_recipe', {'item': 'diamnd_pickaxe'})
